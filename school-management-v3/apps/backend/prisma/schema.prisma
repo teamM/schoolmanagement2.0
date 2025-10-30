@@ -1,0 +1,268 @@
+// Prisma Schema for School Management System
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+enum Standard {
+  CLASS_1
+  CLASS_2
+  CLASS_3
+  CLASS_4
+  CLASS_5
+  CLASS_6
+  CLASS_7
+  CLASS_8
+  CLASS_9
+  CLASS_10
+  CLASS_11
+  CLASS_12
+}
+
+enum SubjectType {
+  CORE
+  ELECTIVE
+  EXTRA_CURRICULAR
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+// Models
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  username     String    @unique
+  passwordHash String
+  role         UserRole
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  teacher  Teacher?
+  student  Student?
+  sessions Session[]
+
+  @@index([email])
+  @@index([username])
+  @@map("users")
+}
+
+model Teacher {
+  id            String    @id @default(uuid())
+  userId        String    @unique
+  firstName     String
+  lastName      String
+  phoneNumber   String?
+  dateOfBirth   DateTime?
+  joiningDate   DateTime  @default(now())
+  qualification String?
+  address       String?
+
+  // Relations
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects TeacherSubject[]
+
+  @@index([userId])
+  @@map("teachers")
+}
+
+model Student {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  firstName     String
+  lastName      String
+  standard      Standard
+  rollNumber    String   @unique
+  dateOfBirth   DateTime
+  admissionDate DateTime @default(now())
+  parentContact String
+  address       String?
+
+  // Relations
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  testResults     TestResult[]
+  extraActivities StudentExtraActivity[]
+
+  @@index([userId])
+  @@index([standard])
+  @@index([rollNumber])
+  @@map("students")
+}
+
+model Subject {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  name        String
+  standard    Standard
+  type        SubjectType @default(CORE)
+  maxMarks    Int         @default(100)
+  passMarks   Int         @default(40)
+  description String?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  teachers TeacherSubject[]
+  tests    Test[]
+
+  @@index([standard])
+  @@index([code])
+  @@map("subjects")
+}
+
+model TeacherSubject {
+  id         String   @id @default(uuid())
+  teacherId  String
+  subjectId  String
+  assignedAt DateTime @default(now())
+
+  // Relations
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, subjectId])
+  @@index([teacherId])
+  @@index([subjectId])
+  @@map("teacher_subjects")
+}
+
+model Test {
+  id          String   @id @default(uuid())
+  name        String
+  subjectId   String
+  standard    Standard
+  maxMarks    Int
+  passMarks   Int
+  testDate    DateTime
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  subject Subject      @relation(fields: [subjectId], references: [id])
+  results TestResult[]
+
+  @@index([subjectId])
+  @@index([standard])
+  @@index([testDate])
+  @@map("tests")
+}
+
+model TestResult {
+  id            String   @id @default(uuid())
+  testId        String
+  studentId     String
+  marksObtained Int
+  remarks       String?
+  submittedAt   DateTime @default(now())
+
+  // Relations
+  test    Test    @relation(fields: [testId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([testId, studentId])
+  @@index([testId])
+  @@index([studentId])
+  @@map("test_results")
+}
+
+model ExtraActivity {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  standard    Standard
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  students StudentExtraActivity[]
+
+  @@index([standard])
+  @@index([code])
+  @@map("extra_activities")
+}
+
+model StudentExtraActivity {
+  id         String   @id @default(uuid())
+  studentId  String
+  activityId String
+  enrolledAt DateTime @default(now())
+
+  // Relations
+  student  Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  activity ExtraActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, activityId])
+  @@index([studentId])
+  @@index([activityId])
+  @@map("student_extra_activities")
+}
+
+model Account {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  description String
+  category    String
+  balance     Decimal  @default(0) @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  transactions Transaction[]
+
+  @@index([code])
+  @@map("accounts")
+}
+
+model Transaction {
+  id          String          @id @default(uuid())
+  accountId   String
+  amount      Decimal         @db.Decimal(10, 2)
+  type        TransactionType
+  description String?
+  createdAt   DateTime        @default(now())
+  createdBy   String
+
+  // Relations
+  account Account @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@index([createdAt])
+  @@map("transactions")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  token        String   @unique
+  refreshToken String   @unique
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("sessions")
+}

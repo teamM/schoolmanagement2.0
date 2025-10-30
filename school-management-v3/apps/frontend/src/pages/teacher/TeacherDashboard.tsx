@@ -1,0 +1,79 @@
+import { useAuthStore } from '@/stores/authStore';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { GraduationCap, BookOpen, Users, FileText, LogOut } from 'lucide-react';
+
+export function TeacherDashboard() {
+  const { user, logout } = useAuthStore();
+
+  const handleLogout = () => {
+    logout();
+    window.location.href = '/login';
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center">
+              <GraduationCap className="h-8 w-8 text-green-600 mr-3" />
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">Teacher Dashboard</h1>
+                <p className="text-sm text-gray-500">Welcome, {user?.username}!</p>
+              </div>
+            </div>
+            <Button onClick={handleLogout} variant="outline">
+              <LogOut className="h-4 w-4 mr-2" />
+              Logout
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <BookOpen className="h-8 w-8 text-green-600 mb-2" />
+              <CardTitle>My Subjects</CardTitle>
+              <CardDescription>View and manage your assigned subjects</CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <Users className="h-8 w-8 text-blue-600 mb-2" />
+              <CardTitle>My Students</CardTitle>
+              <CardDescription>View student list and performance</CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <FileText className="h-8 w-8 text-purple-600 mb-2" />
+              <CardTitle>Test Results</CardTitle>
+              <CardDescription>Add and manage test results</CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+
+        <div className="mt-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>My Classes</CardTitle>
+              <CardDescription>Your assigned subjects and classes</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-gray-500">
+                Teacher-specific data will be loaded here...
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}
